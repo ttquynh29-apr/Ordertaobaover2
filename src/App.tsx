@@ -585,8 +585,8 @@ export default function App() {
   const [isUploadingExtraBill, setIsUploadingExtraBill] = useState(false);
 
   // STATE TÍNH NĂNG GOM ĐƠN KHI TRẢ HÀNG
-  const [bundleModalOrder, setBundleModalOrder] = useState(null); // Đơn đang được chọn để gom
-  const [selectedBundleOrderIds, setSelectedBundleOrderIds] = useState([]); // Các ID đơn được tích chọn gom chung
+  const [bundleModalOrder, setBundleModalOrder] = useState(null);
+  const [selectedBundleOrderIds, setSelectedBundleOrderIds] = useState([]);
 
   const [editOrderModal, setEditOrderModal] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
@@ -1054,7 +1054,7 @@ export default function App() {
       productImages: newOrder.productImages || [],
       depositBillImage: newOrder.depositBillImage || '',
       extraPaymentBillImage: '',
-      bundledOrderIds: [] // Trường lưu danh sách ID các đơn gộp chung khi trả hàng
+      bundledOrderIds: []
     };
 
     const ok = await updateAppData({
@@ -1082,7 +1082,6 @@ export default function App() {
     }
   };
 
-  // --- HÀNG SẴN HANDLERS ---
   const handleUploadReadyStockImages = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 4);
     if (files.length === 0) return;
@@ -1358,10 +1357,8 @@ export default function App() {
     );
   };
 
-  // --- LOGIC XỬ LÝ GOM ĐƠN KHI TRẢ HÀNG ---
   const handleConfirmBundleOrders = () => {
     if (!bundleModalOrder) return;
-    // Cập nhật đơn chính chứa danh sách các ID đơn gom chung
     updateOrderField(bundleModalOrder.id, {
       bundledOrderIds: selectedBundleOrderIds
     });
@@ -1597,19 +1594,15 @@ export default function App() {
     return shippingPayer === 'customer' ? base + fee : Math.max(0, base - fee);
   }, [customCodVnd, shipFeeInput, shippingPayer]);
 
-  // HÀM XÂY DỰNG TEM A6 (TÍCH HỢP GOM ĐƠN)
   const buildLabelPreviewFromOrder = (order, overrideSpx, overrideCod, overrideFee, overridePayer) => {
-    // Lấy danh sách các đơn được gom chung (nếu có)
     const bundledIds = order.bundledOrderIds || [];
     const bundledOrdersList = appData.orders.filter((o) => bundledIds.includes(o.id));
 
-    // Tổng hợp tên sản phẩm
     let combinedItems = `#${order.code} - ${order.productName} ${formatOrderQuantityBadge(order.productName, order.quantity)}`;
     bundledOrdersList.forEach((bOrd) => {
       combinedItems += `\n#${bOrd.code} - ${bOrd.productName} ${formatOrderQuantityBadge(bOrd.productName, bOrd.quantity)}`;
     });
 
-    // Tổng hợp COD (cộng dồn COD của tất cả các đơn được gom)
     let totalCod = Number(order.codVnd) || 0;
     bundledOrdersList.forEach((bOrd) => {
       totalCod += Number(bOrd.codVnd) || 0;
@@ -1672,7 +1665,6 @@ export default function App() {
 
   const handleConfirmPackedAndHandover = (order) => {
     const bundledIds = order.bundledOrderIds || [];
-    // Khi hoàn thành đơn chính được gom, đánh dấu tất cả các đơn được gom sang đã trả luôn
     const updatedOrders = appData.orders.map((o) => {
       if (o.id === order.id || bundledIds.includes(o.id)) {
         return {
@@ -1690,6 +1682,21 @@ export default function App() {
       orders: updatedOrders
     });
     showToast(`Đã xác nhận gói xong & bàn giao đơn gom #${order.code} (và các đơn gộp chung)!`);
+  };
+
+  // HÀM CHO ADMIN BẤM TẠO ĐƠN NHANH TRỰC TIẾP TỪ GIAO DIỆN QUẢN LÝ ĐƠN (TAB 1)
+  const handleAdminQuickCreateShipping = (order) => {
+    setSelectedPrintOrderId(order.id);
+    const bundledIds = order.bundledOrderIds || [];
+    const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
+    let totalCod = Number(order.codVnd) || 0;
+    bundledOrders.forEach((b) => {
+      totalCod += Number(b.codVnd) || 0;
+    });
+
+    setCustomCodVnd(String(totalCod));
+    setVnDomesticTrackingInput(order.spxTracking || '');
+    setActiveTab('shipping');
   };
 
   const handleCreateCtv = (e) => {
@@ -2801,6 +2808,12 @@ export default function App() {
                     const bundledIds = order.bundledOrderIds || [];
                     const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
 
+                    // Kiểm tra xem đơn đã được CTV báo giao hàng chưa (dựa vào ghi chú có chữ "CTV báo giao ngay" hoặc có sđt/địa chỉ được nhập khi báo)
+                    const isCtvReadyToShip =
+                      Boolean(order.customerPhone) &&
+                      Boolean(order.customerAddress) &&
+                      (String(order.note || '').includes('CTV báo giao ngay') || order.status === 'arrived_vn');
+
                     return (
                       <div key={order.id} className="p-4 hover:bg-gray-50 transition">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2854,6 +2867,14 @@ export default function App() {
                                 >
                                   {statusObj.label}
                                 </span>
+
+                                {/* TAG ĐỎ NHẬN BIẾT ĐƠN CẦN GỬI KHÁCH KHI CTV BÁO GIAO */}
+                                {isCtvReadyToShip && order.status !== 'shipped_done' && order.status !== 'cancelled' && (
+                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-600 text-white shadow-sm animate-pulse flex items-center gap-1">
+                                    🔴 ĐƠN CẦN GỬI KHÁCH
+                                  </span>
+                                )}
+
                                 {order.postpaidWeight && (
                                   <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
                                     Phí cân trả sau
@@ -2874,7 +2895,6 @@ export default function App() {
                                 </span>
                               </h3>
 
-                              {/* HIỂN THỊ CÁC ĐƠN ĐƯỢC GOM CHUNG */}
                               {bundledOrders.length > 0 && (
                                 <div className="p-2 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs space-y-1">
                                   <div className="font-bold text-indigo-900 flex items-center gap-1">
@@ -2938,7 +2958,6 @@ export default function App() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               {currentUser.role === 'ctv' && order.status === 'arrived_vn' && (
                                 <>
-                                  {/* NÚT GOM ĐƠN */}
                                   <button
                                     onClick={() => {
                                       setBundleModalOrder(order);
@@ -2968,6 +2987,17 @@ export default function App() {
 
                               {currentUser.role === 'admin' && (
                                 <>
+                                  {/* NÚT TẠO ĐƠN NHANH NGAY TẠI GIAO DIỆN KHI CTV BÁO GIAO */}
+                                  {isCtvReadyToShip && order.status !== 'shipped_done' && order.status !== 'cancelled' && (
+                                    <button
+                                      onClick={() => handleAdminQuickCreateShipping(order)}
+                                      className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold shadow flex items-center gap-1 animate-bounce"
+                                      title="Tạo đơn & in tem A6 ngay cho đơn này"
+                                    >
+                                      <Printer className="w-3.5 h-3.5" /> Tạo đơn ngay
+                                    </button>
+                                  )}
+
                                   <button
                                     onClick={() => {
                                       setBundleModalOrder(order);
@@ -3612,7 +3642,6 @@ export default function App() {
                         setSelectedPrintOrderId(id);
                         const found = appData.orders.find((o) => o.id === id);
                         if (found) {
-                          // Nếu đơn có gom thêm các đơn phụ, tự động cộng dồn COD của các đơn gom
                           const bundledIds = found.bundledOrderIds || [];
                           const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
                           let totalCod = Number(found.codVnd) || 0;
@@ -4658,7 +4687,6 @@ export default function App() {
         );
       })()}
 
-      {/* MODAL ADMIN SỬA HÀNG SẴN */}
       {editReadyItemModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
