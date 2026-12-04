@@ -261,7 +261,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
     curY += 68;
     ctx.font = 'bold 24px Arial, sans-serif';
     ctx.fillStyle = '#555555';
-    ctx.fillText('THÔNG TIN SẢN PHẨM:', 54, curY);
+    ctx.fillText('THÔNG TIN SẢN PHẨM GOM:', 54, curY);
 
     curY = drawWrappedText(
       labelData.itemsSummary,
@@ -294,7 +294,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
 
     ctx.font = 'bold 26px Arial, sans-serif';
     ctx.fillStyle = '#444444';
-    ctx.fillText('TIỀN THU HỘ (COD):', 54, footerY + 55);
+    ctx.fillText('TỔNG TIỀN THU HỘ (COD):', 54, footerY + 55);
 
     ctx.font = '900 62px Arial, sans-serif';
     ctx.fillStyle = '#000000';
@@ -320,7 +320,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       if (showToastFn) {
-        showToastFn(`Đã tải ảnh tem A6 siêu nét (${cleanCode}.png)!`);
+        showToastFn(`Đã tải ảnh tem A6 gộp đơn siêu nét (${cleanCode}.png)!`);
       }
     }, 'image/png');
   } catch (err) {
@@ -584,7 +584,7 @@ export default function App() {
   const [shipModalExtraBill, setShipModalExtraBill] = useState('');
   const [isUploadingExtraBill, setIsUploadingExtraBill] = useState(false);
 
-  // STATE TÍNH NĂNG GOM ĐƠN KHI TRẢ HÀNG
+  // STATE GOM ĐƠN
   const [bundleModalOrder, setBundleModalOrder] = useState(null);
   const [selectedBundleOrderIds, setSelectedBundleOrderIds] = useState([]);
 
@@ -1684,7 +1684,6 @@ export default function App() {
     showToast(`Đã xác nhận gói xong & bàn giao đơn gom #${order.code} (và các đơn gộp chung)!`);
   };
 
-  // HÀM CHO ADMIN BẤM TẠO ĐƠN NHANH TRỰC TIẾP TỪ GIAO DIỆN QUẢN LÝ ĐƠN (TAB 1)
   const handleAdminQuickCreateShipping = (order) => {
     setSelectedPrintOrderId(order.id);
     const bundledIds = order.bundledOrderIds || [];
@@ -2808,7 +2807,6 @@ export default function App() {
                     const bundledIds = order.bundledOrderIds || [];
                     const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
 
-                    // Kiểm tra xem đơn đã được CTV báo giao hàng chưa (dựa vào ghi chú có chữ "CTV báo giao ngay" hoặc có sđt/địa chỉ được nhập khi báo)
                     const isCtvReadyToShip =
                       Boolean(order.customerPhone) &&
                       Boolean(order.customerAddress) &&
@@ -2868,7 +2866,6 @@ export default function App() {
                                   {statusObj.label}
                                 </span>
 
-                                {/* TAG ĐỎ NHẬN BIẾT ĐƠN CẦN GỬI KHÁCH KHI CTV BÁO GIAO */}
                                 {isCtvReadyToShip && order.status !== 'shipped_done' && order.status !== 'cancelled' && (
                                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-600 text-white shadow-sm animate-pulse flex items-center gap-1">
                                     🔴 ĐƠN CẦN GỬI KHÁCH
@@ -2895,16 +2892,22 @@ export default function App() {
                                 </span>
                               </h3>
 
+                              {/* HIỂN THỊ CHI TIẾT CÁC ĐƠN GOM CHUNG TRONG CÙNG 1 KHUNG */}
                               {bundledOrders.length > 0 && (
-                                <div className="p-2 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs space-y-1">
-                                  <div className="font-bold text-indigo-900 flex items-center gap-1">
+                                <div className="p-2.5 rounded-2xl bg-indigo-50/90 border border-indigo-200 text-xs space-y-1.5">
+                                  <div className="font-extrabold text-indigo-900 flex items-center gap-1.5">
                                     <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                                    <span>Đã gom chung {bundledOrders.length} đơn phụ vào đơn này:</span>
+                                    <span>Đã gom chung {bundledOrders.length} đơn phụ vào kiện này (Dùng chung 1 MVĐ SPX):</span>
                                   </div>
-                                  <div className="space-y-0.5 pl-4">
+                                  <div className="space-y-1 pl-2">
                                     {bundledOrders.map((bOrd) => (
-                                      <div key={bOrd.id} className="text-indigo-800 notranslate" translate="no">
-                                        <strong>#{bOrd.code}</strong> — {bOrd.productName} ({formatVND(bOrd.salePriceVnd)})
+                                      <div key={bOrd.id} className="p-2 rounded-xl bg-white border border-indigo-100 flex items-center justify-between gap-2 notranslate" translate="no">
+                                        <div>
+                                          <strong className="text-indigo-900">#{bOrd.code}</strong> — {bOrd.productName} ({formatOrderQuantityBadge(bOrd.productName, bOrd.quantity)})
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                          <span className="text-orange-600 font-bold">{formatVND(bOrd.salePriceVnd)}</span>
+                                        </div>
                                       </div>
                                     ))}
                                   </div>
@@ -2987,7 +2990,6 @@ export default function App() {
 
                               {currentUser.role === 'admin' && (
                                 <>
-                                  {/* NÚT TẠO ĐƠN NHANH NGAY TẠI GIAO DIỆN KHI CTV BÁO GIAO */}
                                   {isCtvReadyToShip && order.status !== 'shipped_done' && order.status !== 'cancelled' && (
                                     <button
                                       onClick={() => handleAdminQuickCreateShipping(order)}
@@ -3814,7 +3816,7 @@ export default function App() {
 
                     <div className="border-b border-gray-300 pb-2.5 space-y-1">
                       <div className="text-[10px] font-bold text-gray-500 uppercase">
-                        Thông tin sản phẩm gom:
+                        Thông tin sản phẩm gom (Đã gộp đơn):
                       </div>
                       <div className="text-xs font-semibold whitespace-pre-line notranslate" translate="no">
                         {activeLabelPreview.itemsSummary}
@@ -3829,7 +3831,7 @@ export default function App() {
                     <div className="flex items-center justify-between pt-1">
                       <div>
                         <div className="text-[10px] font-bold text-gray-500 uppercase">
-                          Tiền thu hộ (COD):
+                          Tổng tiền thu hộ (COD):
                         </div>
                         <div className="text-xl font-black text-gray-900">
                           {formatVND(activeLabelPreview.codAmount)}
@@ -4364,7 +4366,7 @@ export default function App() {
         )}
       </main>
 
-      {/* MODAL GOM ĐƠN KHI TRẢ HÀNG */}
+      {/* MODAL GOM ĐƠN */}
       {bundleModalOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
@@ -4386,7 +4388,7 @@ export default function App() {
             </div>
 
             <p className="text-xs text-gray-600">
-              Chọn các đơn khác của cùng khách hàng này đang ở trạng thái <strong>Có sẵn</strong> hoặc <strong>Keep</strong> để gom chung vào 1 kiện gửi đi:
+              Chọn các đơn khác của cùng khách hàng này đang ở trạng thái <strong>Có sẵn</strong> hoặc <strong>Keep</strong> để gom chung vào 1 kiện gửi đi (dùng chung 1 MVĐ SPX):
             </p>
 
             <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-2xl divide-y divide-gray-100">
