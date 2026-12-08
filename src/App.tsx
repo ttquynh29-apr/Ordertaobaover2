@@ -2788,7 +2788,7 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                           {pill.label}
                         </button>
                       );
-                      })
+                      )}
                   </div>
                 )}
               </div>
