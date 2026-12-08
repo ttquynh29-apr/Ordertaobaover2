@@ -4501,7 +4501,8 @@ return (
                     </div>
                   </div>
                 </>
-                })()}
+                ); })()}
+
       </main>
 
       {/* MODAL GOM ĐƠN */}
