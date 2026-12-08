@@ -2771,8 +2771,8 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Tìm mã đơn, khách, SP, MVĐ..."
-                        className="w-full pl-9 pr-3 py-2 round
-
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-300 text-xs"
+/>
                      const isSelected = activeStatusFilter === pill.id;
                       return (
                         <button
