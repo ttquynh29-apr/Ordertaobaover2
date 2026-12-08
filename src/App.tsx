@@ -2788,7 +2788,7 @@ return (
     {pill.label}
   </button>
 );
-        })}
+       
       </div>
     </div>
 
