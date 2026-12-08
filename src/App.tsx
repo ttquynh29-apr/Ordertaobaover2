@@ -4501,11 +4501,9 @@ return (
                     </div>
                   </div>
                 </>
-    </div>
+    
   </div>
-)}
 
-      </main>
 
       {/* MODAL GOM ĐƠN */}
       {bundleModalOrder && (
