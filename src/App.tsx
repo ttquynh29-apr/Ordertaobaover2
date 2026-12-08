@@ -3109,7 +3109,8 @@ return (
       </div>
     </div>
   </>
-
+)}
+            
         {/* TAB HÀNG SẴN */}
         {activeTab === 'ready_stock' && (
           <div className="space-y-6">
