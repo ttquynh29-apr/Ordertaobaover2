@@ -2884,13 +2884,20 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                                   {statusObj.label}
                                 </span>
 
-                                {isCtvReadyToShip &&
+                                {isOrderReadyToShip(order) &&
                                   order.status !== 'shipped_done' &&
                                   order.status !== 'cancelled' && (
                                     <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white shadow-sm">
                                       ĐƠN CẦN GỬI KHÁCH
                                     </span>
-                                  )}
+                                )} <button type="button"
+ 
+  onClick={() => handleConfirmCtvShipped(order.id)}
+  className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-white hover:bg-slate-50"
+>
+  {order.ctvReportedShip ? '✓ CTV đã báo gửi' : 'CTV báo gửi'}
+</button>
+
 
                                 {order.postpaidWeight && (
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
