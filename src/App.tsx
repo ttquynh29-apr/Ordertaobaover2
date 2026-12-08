@@ -2773,25 +2773,24 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                         placeholder="Tìm mã đơn, khách, SP, MVĐ..."
                         className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-300 text-xs"
 />
-                     const isSelected = activeStatusFilter === pill.id;
-                      return (
-                        <button
-                          key={pill.id}
-                          type="button"
-                          onClick={() => setActiveStatusFilter(pill.id)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap transition ${
-                            isSelected
-                              ? pill.activeStyle
-                              : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-                          }`}
-                        >
-                          {pill.label}
-                        </button>
-                      );
-                      )}
-                  </div>
-                )}
-              </div>
+const isSelected = activeStatusFilter === pill.id;
+return (
+  <button
+    key={pill.id}
+    type="button"
+    onClick={() => setActiveStatusFilter(pill.id)}
+    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap transition ${
+      isSelected
+        ? pill.activeStyle
+        : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+    }`}
+  >
+    {pill.label}
+  </button>
+);
+        })}
+      </div>
+    </div>
 
               <div className="divide-y divide-gray-100">
                 {visibleOrders.length === 0 ? (
