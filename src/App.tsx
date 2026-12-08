@@ -3466,6 +3466,84 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                 Tạo Đợt Hàng Kho Trả & Chia Đều Cước Vận Chuyển
               </h2>
               <form onSubmit={handleCreateBatch} className="space-y-4">
+                <div className="flex items-center justify-between gap-2 mb-3">
+  <span className="text-xs text-gray-500">
+    Cần nạp nhanh nhiều MVĐ từ kho?
+  </span>
+  <button
+    type="button"
+    onClick={() => setShowPasteMvdModal(true)}
+    className="px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shrink-0"
+  >
+    Dán đoạn MVĐ
+  </button>
+</div>
+
+{showPasteMvdModal && (
+  <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div className="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold text-sm text-gray-900">Dán đoạn MVĐ từ kho</h3>
+        <button
+          type="button"
+          onClick={() => setShowPasteMvdModal(false)}
+          className="text-gray-400 hover:text-gray-700 text-base"
+        >
+          ✕
+        </button>
+      </div>
+
+      <textarea
+        rows={6}
+        value={rawWarehouseMsg}
+        onChange={(e) => setRawWarehouseMsg(e.target.value)}
+        placeholder="Dán nguyên đoạn tin nhắn từ kho (Scan to Note, mã vận đơn, Xuất kho...)"
+        className="w-full border border-gray-300 rounded-xl p-2.5 text-xs font-mono"
+      />
+
+      <div className="text-xs text-gray-600">
+        Tách được <b>{extractWarehouseCodes(rawWarehouseMsg).length}</b> mã vận đơn hợp lệ
+      </div>
+
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setRawWarehouseMsg('');
+            setShowPasteMvdModal(false);
+          }}
+          className="px-3 py-1.5 rounded-xl border text-xs font-bold"
+        >
+          Hủy
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const codes = extractWarehouseCodes(rawWarehouseMsg);
+            if (!codes.length) return alert('Chưa tách được mã vận đơn nào!');
+            setAppData((prev: any) => {
+              const list = Array.isArray(prev?.orders) ? prev.orders : [];
+              const nextOrders = list.map((o: any) => {
+                const combinedMvd = `${o.cnTracking || ''} ${o.spxTracking || ''}`.toUpperCase();
+                const matched = codes.some((c) => combinedMvd.includes(c));
+                return matched && !['shipped_done', 'cancelled', 'Hoàn thành'].includes(o.status)
+                  ? { ...o, status: 'shipping_cn' }
+                  : o;
+              });
+              return { ...prev, orders: nextOrders };
+            });
+            setRawWarehouseMsg('');
+            setShowPasteMvdModal(false);
+          }}
+          className="px-4 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold"
+        >
+          Cập nhật Xuất kho
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
