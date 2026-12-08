@@ -38,7 +38,8 @@ import {
   Box,
   ShoppingBag,
   Download,
-  Layers
+  Layers,
+  Bell
 } from 'lucide-react';
 
 const firebaseConfig = {
@@ -261,7 +262,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
     curY += 68;
     ctx.font = 'bold 24px Arial, sans-serif';
     ctx.fillStyle = '#555555';
-    ctx.fillText('THÔNG TIN SẢN PHẨM:', 54, curY);
+    ctx.fillText('THÔNG TIN SẢN PHẨM GOM:', 54, curY);
 
     curY = drawWrappedText(
       labelData.itemsSummary,
@@ -294,7 +295,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
 
     ctx.font = 'bold 26px Arial, sans-serif';
     ctx.fillStyle = '#444444';
-    ctx.fillText('TIỀN THU HỘ (COD):', 54, footerY + 55);
+    ctx.fillText('TỔNG TIỀN THU HỘ (COD):', 54, footerY + 55);
 
     ctx.font = '900 62px Arial, sans-serif';
     ctx.fillStyle = '#000000';
@@ -320,7 +321,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       if (showToastFn) {
-        showToastFn(`Đã tải ảnh tem A6 siêu nét (${cleanCode}.png)!`);
+        showToastFn(`Đã tải ảnh tem A6 gộp đơn siêu nét (${cleanCode}.png)!`);
       }
     }, 'image/png');
   } catch (err) {
@@ -574,6 +575,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCtv, setFilterCtv] = useState('all');
 
+  // Draft MVĐ nhanh từng đơn (như web hv)
+  const [quickCnDrafts, setQuickCnDrafts] = useState({});
+
   const [previewImage, setPreviewImage] = useState(null);
   const [copiedText, setCopiedText] = useState('');
 
@@ -584,9 +588,9 @@ export default function App() {
   const [shipModalExtraBill, setShipModalExtraBill] = useState('');
   const [isUploadingExtraBill, setIsUploadingExtraBill] = useState(false);
 
-  // STATE TÍNH NĂNG GOM ĐƠN KHI TRẢ HÀNG
-  const [bundleModalOrder, setBundleModalOrder] = useState(null); // Đơn đang được chọn để gom
-  const [selectedBundleOrderIds, setSelectedBundleOrderIds] = useState([]); // Các ID đơn được tích chọn gom chung
+  // STATE GOM ĐƠN
+  const [bundleModalOrder, setBundleModalOrder] = useState(null);
+  const [selectedBundleOrderIds, setSelectedBundleOrderIds] = useState([]);
 
   const [editOrderModal, setEditOrderModal] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
@@ -619,13 +623,6 @@ export default function App() {
     note: ''
   });
   const [isUploadingReadyBill, setIsUploadingReadyBill] = useState(false);
-
-  const [taobaoForm, setTaobaoForm] = useState({
-    cnTracking: '',
-    productName: '',
-    costCny: '',
-    selectedDomesticIds: []
-  });
 
   const [newOrder, setNewOrder] = useState({
     customerName: '',
@@ -907,73 +904,10 @@ export default function App() {
     return `${prefix}${nextNum < 10 ? '0' + nextNum : nextNum}`;
   }, [appData.orders]);
 
-  const computedCostVnd = Math.round(
-    (Number(taobaoForm.costCny) || 0) * (Number(appData.exchangeRate) || 3550)
-  );
-
   const computedRemainingCod = Math.max(
     0,
     (Number(newOrder.salePriceVnd) || 0) - (Number(newOrder.depositVnd) || 0)
   );
-
-  const toggleDomesticOrderForTaobao = (orderId) => {
-    setTaobaoForm((prev) => {
-      const exists = prev.selectedDomesticIds.includes(orderId);
-      return {
-        ...prev,
-        selectedDomesticIds: exists
-          ? prev.selectedDomesticIds.filter((id) => id !== orderId)
-          : [...prev.selectedDomesticIds, orderId]
-      };
-    });
-  };
-
-  const handleCreateOrderAdmin = (e) => {
-    e.preventDefault();
-    const tracking = taobaoForm.cnTracking.trim().toUpperCase();
-    const cny = Number(taobaoForm.costCny) || 0;
-    const selectedIds = taobaoForm.selectedDomesticIds;
-
-    if (selectedIds.length === 0) {
-      showToast('Vui lòng chọn ít nhất 1 mã đơn nội địa của CTV!');
-      return;
-    }
-
-    const perOrderCny = Number((cny / selectedIds.length).toFixed(2));
-    const updatedOrders = appData.orders.map((o) =>
-      selectedIds.includes(o.id)
-        ? {
-            ...o,
-            cnTracking: tracking || o.cnTracking,
-            costCny: perOrderCny,
-            status: o.status === 'pending' ? 'ordered_cn' : o.status
-          }
-        : o
-    );
-
-    const newTbEntry = {
-      id: 'tb_' + Date.now(),
-      cnTracking: tracking,
-      productName: taobaoForm.productName.trim(),
-      costCny: cny,
-      domesticIds: selectedIds,
-      createdAt: new Date().toISOString().slice(0, 10)
-    };
-
-    updateAppData({
-      ...appData,
-      orders: updatedOrders,
-      taobaoOrders: [newTbEntry, ...appData.taobaoOrders]
-    });
-
-    setTaobaoForm({
-      cnTracking: '',
-      productName: '',
-      costCny: '',
-      selectedDomesticIds: []
-    });
-    showToast(`Đã lưu đơn Taobao & cập nhật ${selectedIds.length} đơn cho CTV!`);
-  };
 
   const handleMultiProductImageUpload = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 4);
@@ -1054,7 +988,7 @@ export default function App() {
       productImages: newOrder.productImages || [],
       depositBillImage: newOrder.depositBillImage || '',
       extraPaymentBillImage: '',
-      bundledOrderIds: [] // Trường lưu danh sách ID các đơn gộp chung khi trả hàng
+      bundledOrderIds: []
     };
 
     const ok = await updateAppData({
@@ -1082,7 +1016,6 @@ export default function App() {
     }
   };
 
-  // --- HÀNG SẴN HANDLERS ---
   const handleUploadReadyStockImages = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 4);
     if (files.length === 0) return;
@@ -1307,6 +1240,24 @@ export default function App() {
     updateAppData({ ...appData, orders: updatedOrders });
   };
 
+  // Gắn MVĐ nhanh trực tiếp trên từng đơn (tương tự web hv)
+  const handleQuickAttachCnTracking = (order) => {
+    const rawVal =
+      quickCnDrafts[order.id] !== undefined ? quickCnDrafts[order.id] : (order.cnTracking || '');
+    const cleanTrk = String(rawVal || '').trim().toUpperCase();
+    if (!cleanTrk) {
+      showToast(`Vui lòng nhập MVĐ trước khi gắn cho đơn #${order.code}!`);
+      return;
+    }
+
+    const nextStatus = order.status === 'pending' ? 'ordered_cn' : order.status;
+    updateOrderField(order.id, {
+      cnTracking: cleanTrk,
+      status: nextStatus
+    });
+    showToast(`Đã gắn MVĐ ${cleanTrk} cho đơn #${order.code}!`);
+  };
+
   const openShippingModal = (order) => {
     setShippingModalOrder(order);
     setShipModalPhone(order.customerPhone || '');
@@ -1339,7 +1290,8 @@ export default function App() {
     if (extraAmt > 0) {
       extraNoteParts.push(`Khách bank thêm ${formatVND(extraAmt)}`);
     }
-    const updatedNote = (shippingModalOrder.note ? shippingModalOrder.note + ' | ' : '') + extraNoteParts.join(' - ');
+    const updatedNote =
+      (shippingModalOrder.note ? shippingModalOrder.note + ' | ' : '') + extraNoteParts.join(' - ');
 
     updateOrderField(shippingModalOrder.id, {
       customerPhone: shipModalPhone.trim(),
@@ -1358,16 +1310,16 @@ export default function App() {
     );
   };
 
-  // --- LOGIC XỬ LÝ GOM ĐƠN KHI TRẢ HÀNG ---
   const handleConfirmBundleOrders = () => {
     if (!bundleModalOrder) return;
-    // Cập nhật đơn chính chứa danh sách các ID đơn gom chung
     updateOrderField(bundleModalOrder.id, {
       bundledOrderIds: selectedBundleOrderIds
     });
     setBundleModalOrder(null);
     setSelectedBundleOrderIds([]);
-    showToast(`Đã gom ${selectedBundleOrderIds.length + 1} đơn vào chung với đơn #${bundleModalOrder.code}!`);
+    showToast(
+      `Đã gom ${selectedBundleOrderIds.length + 1} đơn vào chung với đơn #${bundleModalOrder.code}!`
+    );
   };
 
   const confirmDeleteOrder = () => {
@@ -1395,6 +1347,38 @@ export default function App() {
     }
     return roleOrders;
   }, [roleOrders, currentUser, filterCtv, appData.ctvs]);
+
+  // Thống kê cho hộp thông báo trên đầu trang (tính động theo dữ liệu thực tế)
+  const overviewStats = useMemo(() => {
+    let waitingCount = 0;
+    let adjustCountTotal = 0;
+    let needShipCount = 0;
+
+    ctvFilteredOrders.forEach((o) => {
+      const stObj = ORDER_STATUSES.find((s) => s.id === o.status) || ORDER_STATUSES[0];
+      if (stObj.group === 'active') {
+        waitingCount++;
+      }
+      if (stObj.group === 'adjust') {
+        adjustCountTotal++;
+      }
+      const isReadyToSend =
+        !['shipped_done', 'cancelled'].includes(o.status) &&
+        (o.status === 'arrived_vn' ||
+          (Boolean(o.customerPhone) &&
+            Boolean(o.customerAddress) &&
+            String(o.note || '').includes('CTV báo giao ngay')));
+      if (isReadyToSend) {
+        needShipCount++;
+      }
+    });
+
+    return {
+      waitingCount,
+      adjustCountTotal,
+      needShipCount
+    };
+  }, [ctvFilteredOrders]);
 
   const activeStatusCounts = useMemo(() => {
     const counts = { all: 0, pending: 0, ordered_cn: 0, shipping_cn: 0, arrived_vn: 0 };
@@ -1597,19 +1581,21 @@ export default function App() {
     return shippingPayer === 'customer' ? base + fee : Math.max(0, base - fee);
   }, [customCodVnd, shipFeeInput, shippingPayer]);
 
-  // HÀM XÂY DỰNG TEM A6 (TÍCH HỢP GOM ĐƠN)
   const buildLabelPreviewFromOrder = (order, overrideSpx, overrideCod, overrideFee, overridePayer) => {
-    // Lấy danh sách các đơn được gom chung (nếu có)
     const bundledIds = order.bundledOrderIds || [];
     const bundledOrdersList = appData.orders.filter((o) => bundledIds.includes(o.id));
 
-    // Tổng hợp tên sản phẩm
-    let combinedItems = `#${order.code} - ${order.productName} ${formatOrderQuantityBadge(order.productName, order.quantity)}`;
+    let combinedItems = `#${order.code} - ${order.productName} ${formatOrderQuantityBadge(
+      order.productName,
+      order.quantity
+    )}`;
     bundledOrdersList.forEach((bOrd) => {
-      combinedItems += `\n#${bOrd.code} - ${bOrd.productName} ${formatOrderQuantityBadge(bOrd.productName, bOrd.quantity)}`;
+      combinedItems += `\n#${bOrd.code} - ${bOrd.productName} ${formatOrderQuantityBadge(
+        bOrd.productName,
+        bOrd.quantity
+      )}`;
     });
 
-    // Tổng hợp COD (cộng dồn COD của tất cả các đơn được gom)
     let totalCod = Number(order.codVnd) || 0;
     bundledOrdersList.forEach((bOrd) => {
       totalCod += Number(bOrd.codVnd) || 0;
@@ -1627,7 +1613,8 @@ export default function App() {
       codAmount: finalCod,
       shipFee: overrideFee !== undefined ? overrideFee : Number(order.shopShipFeeVnd) || 0,
       shippingPayer: overridePayer || order.shippingPayer || 'customer',
-      postpaidWeight: Boolean(order.postpaidWeight) || bundledOrdersList.some((b) => b.postpaidWeight)
+      postpaidWeight:
+        Boolean(order.postpaidWeight) || bundledOrdersList.some((b) => b.postpaidWeight)
     };
   };
 
@@ -1672,7 +1659,6 @@ export default function App() {
 
   const handleConfirmPackedAndHandover = (order) => {
     const bundledIds = order.bundledOrderIds || [];
-    // Khi hoàn thành đơn chính được gom, đánh dấu tất cả các đơn được gom sang đã trả luôn
     const updatedOrders = appData.orders.map((o) => {
       if (o.id === order.id || bundledIds.includes(o.id)) {
         return {
@@ -1690,6 +1676,20 @@ export default function App() {
       orders: updatedOrders
     });
     showToast(`Đã xác nhận gói xong & bàn giao đơn gom #${order.code} (và các đơn gộp chung)!`);
+  };
+
+  const handleAdminQuickCreateShipping = (order) => {
+    setSelectedPrintOrderId(order.id);
+    const bundledIds = order.bundledOrderIds || [];
+    const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
+    let totalCod = Number(order.codVnd) || 0;
+    bundledOrders.forEach((b) => {
+      totalCod += Number(b.codVnd) || 0;
+    });
+
+    setCustomCodVnd(String(totalCod));
+    setVnDomesticTrackingInput(order.spxTracking || '');
+    setActiveTab('shipping');
   };
 
   const handleCreateCtv = (e) => {
@@ -1858,7 +1858,7 @@ export default function App() {
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-amber-50 flex flex-col items-center justify-center p-4 space-y-5">
+      <div className="min-h-screen w-full overflow-x-hidden bg-gradient-to-br from-orange-50 via-white to-amber-50 flex flex-col items-center justify-center p-4 space-y-5">
         <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-orange-100 p-6 sm:p-8">
           <div className="flex flex-col items-center text-center mb-6">
             <div className="w-14 h-14 bg-gradient-to-tr from-orange-600 to-amber-500 rounded-2xl flex items-center justify-center text-white shadow-lg mb-3">
@@ -2105,7 +2105,7 @@ export default function App() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-800 pb-14">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-gray-50 text-gray-800 pb-14">
       <style>{`
         @media print {
           body * { visibility: hidden; }
@@ -2131,50 +2131,48 @@ export default function App() {
         </div>
       )}
 
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm w-full overflow-x-hidden">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white shadow">
-              <Package className="w-5 h-5" />
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white shadow shrink-0">
+              <Package className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-base sm:text-lg text-gray-900 tracking-tight notranslate" translate="no">
-                  ordertaobao.pro
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                    syncStatus === 'synced'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : syncStatus === 'error'
-                      ? 'bg-red-50 text-red-700 border border-red-200'
-                      : 'bg-amber-50 text-amber-700 border border-amber-200'
-                  }`}
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                  {syncStatus === 'synced'
-                    ? 'Trực tuyến (Kho 25GB)'
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="font-extrabold text-sm sm:text-lg text-gray-900 tracking-tight truncate notranslate" translate="no">
+                ordertaobao.pro
+              </span>
+              <span
+                className={`hidden xs:inline-flex sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                  syncStatus === 'synced'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                     : syncStatus === 'error'
-                    ? 'Đầy bộ nhớ ảnh'
-                    : 'Đang đồng bộ'}
-                </span>
-              </div>
+                    ? 'bg-red-50 text-red-700 border border-red-200'
+                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                {syncStatus === 'synced'
+                  ? 'Trực tuyến'
+                  : syncStatus === 'error'
+                  ? 'Đầy ảnh'
+                  : 'Đồng bộ'}
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-xs font-semibold text-orange-800 notranslate" translate="no">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-[11px] sm:text-xs font-semibold text-orange-800 notranslate" translate="no">
               {currentUser.role === 'admin' ? (
-                <ShieldCheck className="w-3.5 h-3.5 text-orange-600" />
+                <ShieldCheck className="w-3.5 h-3.5 text-orange-600 shrink-0" />
               ) : (
-                <UserCheck className="w-3.5 h-3.5 text-orange-600" />
+                <UserCheck className="w-3.5 h-3.5 text-orange-600 shrink-0" />
               )}
-              <span className="max-w-[110px] sm:max-w-none truncate">{currentUser.name}</span>
+              <span className="max-w-[75px] sm:max-w-[140px] truncate">{currentUser.name}</span>
             </div>
 
             <button
               onClick={handleLogout}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-100 text-xs font-semibold text-gray-700 flex items-center gap-1.5"
+              className="px-2.5 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-100 text-[11px] sm:text-xs font-semibold text-gray-700 flex items-center gap-1 shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Thoát</span>
@@ -2182,22 +2180,22 @@ export default function App() {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex overflow-x-auto no-scrollbar border-t border-gray-100">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 flex overflow-x-auto no-scrollbar border-t border-gray-100">
           <button
             onClick={() => setActiveTab('orders')}
-            className={`px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+            className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
               activeTab === 'orders'
                 ? 'border-orange-600 text-orange-600'
                 : 'border-transparent text-gray-500 hover:text-gray-800'
             }`}
           >
             <Package className="w-4 h-4" />
-            1. Đơn Hàng & Theo Dõi
+            1. Đơn Hàng
           </button>
 
           <button
             onClick={() => setActiveTab('ready_stock')}
-            className={`px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+            className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
               activeTab === 'ready_stock'
                 ? 'border-orange-600 text-orange-600'
                 : 'border-transparent text-gray-500 hover:text-gray-800'
@@ -2215,14 +2213,14 @@ export default function App() {
           {currentUser.role === 'ctv' && (
             <button
               onClick={() => setActiveTab('ctv_income')}
-              className={`px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+              className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
                 activeTab === 'ctv_income'
                   ? 'border-orange-600 text-orange-600'
                   : 'border-transparent text-gray-500 hover:text-gray-800'
               }`}
             >
               <CreditCard className="w-4 h-4" />
-              Nhận Lương & Ngân Hàng
+              Lương & NH
             </button>
           )}
 
@@ -2230,198 +2228,150 @@ export default function App() {
             <>
               <button
                 onClick={() => setActiveTab('batches')}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+                className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
                   activeTab === 'batches'
                     ? 'border-orange-600 text-orange-600'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
                 <Truck className="w-4 h-4" />
-                2. Tracking & Đợt Kho
+                2. Đợt Kho
               </button>
 
               <button
                 onClick={() => setActiveTab('shipping')}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+                className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
                   activeTab === 'shipping'
                     ? 'border-orange-600 text-orange-600'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
                 <Printer className="w-4 h-4" />
-                3. Tạo Đơn Trả Hàng & A6
+                3. Trả Hàng & A6
               </button>
 
               <button
                 onClick={() => setActiveTab('ctv_admin')}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+                className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
                   activeTab === 'ctv_admin'
                     ? 'border-orange-600 text-orange-600'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
                 <Users className="w-4 h-4" />
-                4. CTV & Hoa Hồng
+                4. CTV
               </button>
 
               <button
                 onClick={() => setActiveTab('finance')}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
+                className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap border-b-2 transition flex items-center gap-1.5 ${
                   activeTab === 'finance'
                     ? 'border-orange-600 text-orange-600'
                     : 'border-transparent text-gray-500 hover:text-gray-800'
                 }`}
               >
                 <BarChart3 className="w-4 h-4" />
-                5. Báo Cáo & Thuế
+                5. Báo Cáo
               </button>
             </>
           )}
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-6">
+      <main className="max-w-7xl mx-auto w-full px-3 sm:px-6 pt-4 space-y-5">
         {activeTab === 'orders' && (
           <>
-            {currentUser.role === 'admin' && (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
-                  <RefreshCw className="w-4 h-4 text-amber-600" />
-                  <span>Tỷ giá Trung - Việt (CNY/VNĐ) tự động tính giá gốc:</span>
-                </div>
+            {/* HỘP THÔNG BÁO TỔNG QUAN ĐƠN HÀNG (THAY THẾ FORM DÁN MVĐ CŨ) */}
+            <div className="bg-white rounded-2xl border border-orange-200 shadow-sm p-3.5 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-gray-100">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-gray-700">1 ¥ =</span>
-                  <input
-                    type="number"
-                    value={appData.exchangeRate}
-                    onChange={(e) =>
-                      updateAppData({
-                        ...appData,
-                        exchangeRate: Number(e.target.value) || 3550
-                      })
-                    }
-                    className="w-24 px-2.5 py-1 rounded-xl border border-amber-300 bg-white text-sm font-bold text-amber-900 text-right"
-                  />
-                  <span className="text-xs font-bold text-gray-700">₫</span>
-                </div>
-              </div>
-            )}
-
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-200 p-4 sm:p-5">
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-lg bg-orange-600 text-white font-mono font-bold text-xs notranslate" translate="no">
-                    #{nextOrderCode}
+                  <div className="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <span className="font-extrabold text-xs sm:text-sm text-gray-900">
+                    Thông báo trạng thái đơn hiện tại
                   </span>
-                  <h2 className="font-bold text-sm sm:text-base text-gray-900">
-                    {currentUser.role === 'admin'
-                      ? 'Tạo Đơn Taobao & Gán Mã Đơn Nội Địa'
-                      : 'Tạo Đơn Hàng Mới'}
-                  </h2>
                 </div>
-                <span className="text-xs text-gray-500 notranslate" translate="no">
-                  Tài khoản: <strong>{currentUser.name}</strong>
-                </span>
+
+                {currentUser.role === 'admin' && (
+                  <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-xl">
+                    <RefreshCw className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span className="text-[11px] font-bold text-amber-900">1 ¥ =</span>
+                    <input
+                      type="number"
+                      value={appData.exchangeRate}
+                      onChange={(e) =>
+                        updateAppData({
+                          ...appData,
+                          exchangeRate: Number(e.target.value) || 3550
+                        })
+                      }
+                      className="w-20 px-2 py-0.5 rounded-lg border border-amber-300 bg-white text-xs font-extrabold text-amber-900 text-right"
+                    />
+                    <span className="text-[11px] font-bold text-amber-900">₫</span>
+                  </div>
+                )}
               </div>
 
-              {currentUser.role === 'admin' ? (
-                <form onSubmit={handleCreateOrderAdmin} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
-                        Mã vận đơn (MVĐ) Taobao *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={taobaoForm.cnTracking}
-                        onChange={(e) => setTaobaoForm({ ...taobaoForm, cnTracking: e.target.value })}
-                        placeholder="VD: SF1682940..."
-                        className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-mono notranslate"
-                        translate="no"
-                      />
-                    </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderSubTab('active');
+                    setActiveStatusFilter('all');
+                  }}
+                  className="p-3 rounded-xl bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200 text-left transition flex items-center justify-between"
+                >
+                  <span className="font-bold text-blue-900">
+                    Hiện tại đang có <strong>{overviewStats.waitingCount}</strong> đơn chờ
+                  </span>
+                  <Clock className="w-4 h-4 text-blue-600 shrink-0" />
+                </button>
 
-                    <div>
-                      <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
-                        Tên sản phẩm trên Taobao *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={taobaoForm.productName}
-                        onChange={(e) => setTaobaoForm({ ...taobaoForm, productName: e.target.value })}
-                        placeholder="VD: Tweed Jacket..."
-                        className="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs notranslate"
-                        translate="no"
-                      />
-                    </div>
+                <button
+                  type="button"
+                  onClick={() => setOrderSubTab('adjust')}
+                  className="p-3 rounded-xl bg-purple-50/80 hover:bg-purple-100/80 border border-purple-200 text-left transition flex items-center justify-between"
+                >
+                  <span className="font-bold text-purple-900">
+                    Có <strong>{overviewStats.adjustCountTotal}</strong> đơn điều chỉnh
+                  </span>
+                  <SlidersHorizontal className="w-4 h-4 text-purple-600 shrink-0" />
+                </button>
 
-                    <div>
-                      <label className="block text-[11px] font-bold text-orange-700 uppercase mb-1">
-                        Giá tệ (¥) *
-                      </label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        required
-                        value={taobaoForm.costCny}
-                        onChange={(e) => setTaobaoForm({ ...taobaoForm, costCny: e.target.value })}
-                        placeholder="VD: 65.5"
-                        className="w-full px-3 py-2 rounded-xl border border-orange-300 bg-orange-50/40 text-xs font-bold text-orange-800"
-                      />
-                    </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderSubTab('active');
+                    setActiveStatusFilter('arrived_vn');
+                  }}
+                  className="p-3 rounded-xl bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200 text-left transition flex items-center justify-between"
+                >
+                  <span className="font-bold text-emerald-900">
+                    Có <strong>{overviewStats.needShipCount}</strong> đơn cần gửi hàng
+                  </span>
+                  <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
+                </button>
+              </div>
+            </div>
 
-                    <div>
-                      <label className="block text-[11px] font-bold text-gray-600 uppercase mb-1">
-                        Giá gốc hàng hóa (Tự động tính)
-                      </label>
-                      <div className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-extrabold text-gray-900">
-                        {formatVND(computedCostVnd)}
-                      </div>
-                    </div>
+            {/* FORM TẠO ĐƠN MỚI CHO CTV */}
+            {currentUser.role === 'ctv' && (
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5">
+                <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-lg bg-orange-600 text-white font-mono font-bold text-xs notranslate" translate="no">
+                      #{nextOrderCode}
+                    </span>
+                    <h2 className="font-bold text-sm sm:text-base text-gray-900">
+                      Tạo Đơn Hàng Mới
+                    </h2>
                   </div>
+                  <span className="text-xs text-gray-500 notranslate" translate="no">
+                    CTV: <strong>{currentUser.name}</strong>
+                  </span>
+                </div>
 
-                  <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200 space-y-2">
-                    <label className="block text-[11px] font-bold text-gray-700 uppercase">
-                      Chọn các mã đơn nội địa thuộc đơn Taobao này ({taobaoForm.selectedDomesticIds.length} đã chọn — tự động cập nhật sang CTV):
-                    </label>
-                    <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
-                      {appData.orders
-                        .filter((o) => o.status !== 'cancelled' && o.status !== 'shipped_done')
-                        .map((o) => {
-                          const selected = taobaoForm.selectedDomesticIds.includes(o.id);
-                          return (
-                            <button
-                              type="button"
-                              key={o.id}
-                              onClick={() => toggleDomesticOrderForTaobao(o.id)}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 notranslate ${
-                                selected
-                                  ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
-                                  : 'bg-white text-gray-700 border-gray-300 hover:bg-orange-50'
-                              }`}
-                              translate="no"
-                            >
-                              <span className="font-mono font-bold">#{o.code}</span>
-                              <span className="max-w-[160px] truncate">• {o.productName}</span>
-                              <span className="opacity-75">({o.ctvName})</span>
-                            </button>
-                          );
-                        })}
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      className="px-6 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow flex items-center gap-2"
-                    >
-                      <Plus className="w-4 h-4" /> Lưu Đơn Taobao & Cập Nhật CTV
-                    </button>
-                  </div>
-                </form>
-              ) : (
                 <form onSubmit={handleCreateOrderCTV} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -2470,7 +2420,7 @@ export default function App() {
                     {(newOrder.items || []).map((item, idx) => (
                       <div
                         key={idx}
-                        className="p-3.5 rounded-2xl bg-orange-50/40 border border-orange-200/80 space-y-2.5"
+                        className="p-3 rounded-2xl bg-orange-50/40 border border-orange-200/80 space-y-2.5"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-extrabold text-orange-700 uppercase">
@@ -2499,7 +2449,7 @@ export default function App() {
                               onChange={(e) =>
                                 handleUpdateProductSection(idx, 'name', e.target.value)
                               }
-                              placeholder={`VD: Áo khoác Tweed (Kem - Size S)`}
+                              placeholder="VD: Áo khoác Tweed (Kem - Size S)"
                               className="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs notranslate"
                               translate="no"
                             />
@@ -2688,16 +2638,17 @@ export default function App() {
                     </button>
                   </div>
                 </form>
-              )}
-            </div>
+              </div>
+            )}
 
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="p-4 border-b border-gray-200 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {/* DANH SÁCH ĐƠN HÀNG + LỌC NHANH CTV + TÌNH TRẠNG ĐƠN + Ô GẮN MVĐ TRÊN TỪNG ĐƠN */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+              <div className="p-3.5 sm:p-4 border-b border-gray-200 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                     <button
                       onClick={() => setOrderSubTab('active')}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition ${
                         orderSubTab === 'active'
                           ? 'bg-orange-600 text-white shadow-sm'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -2708,7 +2659,7 @@ export default function App() {
 
                     <button
                       onClick={() => setOrderSubTab('adjust')}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition ${
                         orderSubTab === 'adjust'
                           ? 'bg-purple-600 text-white shadow-sm'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -2719,7 +2670,7 @@ export default function App() {
 
                     <button
                       onClick={() => setOrderSubTab('done')}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition ${
                         orderSubTab === 'done'
                           ? 'bg-gray-800 text-white shadow-sm'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -2746,13 +2697,13 @@ export default function App() {
                       </select>
                     )}
 
-                    <div className="relative flex-1 sm:w-60">
+                    <div className="relative flex-1 sm:w-56">
                       <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Tìm mã đơn, tên khách, SP, MVĐ..."
+                        placeholder="Tìm mã đơn, khách, SP, MVĐ..."
                         className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-300 text-xs"
                       />
                     </div>
@@ -2761,7 +2712,7 @@ export default function App() {
 
                 {orderSubTab === 'active' && (
                   <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-gray-100">
-                    <span className="text-[11px] font-bold text-gray-400 mr-1 shrink-0">Lọc nhanh:</span>
+                    <span className="text-[11px] font-bold text-gray-400 mr-1 shrink-0">Tình trạng:</span>
                     {[
                       { id: 'all', label: `Tất cả (${activeStatusCounts.all})`, activeStyle: 'bg-gray-800 text-white border-gray-800' },
                       { id: 'pending', label: `Chờ đặt hàng (${activeStatusCounts.pending})`, activeStyle: 'bg-gray-700 text-white border-gray-700' },
@@ -2801,11 +2752,22 @@ export default function App() {
                     const bundledIds = order.bundledOrderIds || [];
                     const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
 
+                    const isCtvReadyToShip =
+                      Boolean(order.customerPhone) &&
+                      Boolean(order.customerAddress) &&
+                      (String(order.note || '').includes('CTV báo giao ngay') ||
+                        order.status === 'arrived_vn');
+
+                    const currentDraftTrk =
+                      quickCnDrafts[order.id] !== undefined
+                        ? quickCnDrafts[order.id]
+                        : order.cnTracking || '';
+
                     return (
-                      <div key={order.id} className="p-4 hover:bg-gray-50 transition">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-start gap-3">
-                            <div className="flex flex-wrap gap-1.5 shrink-0 max-w-[130px]">
+                      <div key={order.id} className="p-3.5 sm:p-4 hover:bg-gray-50 transition">
+                        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div className="flex flex-wrap gap-1.5 shrink-0 max-w-[120px]">
                               {order.productImages && order.productImages.length > 0 ? (
                                 order.productImages.map((img, idx) => (
                                   <img
@@ -2813,11 +2775,11 @@ export default function App() {
                                     src={img}
                                     alt="SP"
                                     onClick={() => setPreviewImage(img)}
-                                    className="w-14 h-14 rounded-xl object-cover border border-gray-200 cursor-pointer hover:opacity-90"
+                                    className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border border-gray-200 cursor-pointer hover:opacity-90"
                                   />
                                 ))
                               ) : (
-                                <div className="w-14 h-14 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-[10px] text-gray-400">
+                                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-[10px] text-gray-400">
                                   No Img
                                 </div>
                               )}
@@ -2826,7 +2788,7 @@ export default function App() {
                                   src={order.depositBillImage}
                                   alt="Bill cọc"
                                   onClick={() => setPreviewImage(order.depositBillImage)}
-                                  className="w-14 h-14 rounded-xl object-cover border-2 border-emerald-400 cursor-pointer hover:opacity-90"
+                                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-emerald-400 cursor-pointer hover:opacity-90"
                                   title="Xem ảnh bill cọc / thanh toán"
                                 />
                               )}
@@ -2835,13 +2797,13 @@ export default function App() {
                                   src={order.extraPaymentBillImage}
                                   alt="Bill trả thêm"
                                   onClick={() => setPreviewImage(order.extraPaymentBillImage)}
-                                  className="w-14 h-14 rounded-xl object-cover border-2 border-blue-400 cursor-pointer hover:opacity-90"
+                                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover border-2 border-blue-400 cursor-pointer hover:opacity-90"
                                   title="Xem ảnh bill khách trả thêm"
                                 />
                               )}
                             </div>
 
-                            <div className="space-y-1 min-w-0">
+                            <div className="space-y-1 min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="px-2 py-0.5 rounded-md bg-gray-900 text-white font-mono font-bold text-xs notranslate" translate="no">
                                   #{order.code}
@@ -2854,37 +2816,55 @@ export default function App() {
                                 >
                                   {statusObj.label}
                                 </span>
+
+                                {isCtvReadyToShip &&
+                                  order.status !== 'shipped_done' &&
+                                  order.status !== 'cancelled' && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-600 text-white shadow-sm">
+                                      ĐƠN CẦN GỬI KHÁCH
+                                    </span>
+                                  )}
+
                                 {order.postpaidWeight && (
-                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
                                     Phí cân trả sau
-                                  </span>
-                                )}
-                                {order.spxTracking && !order.packedDone && order.status !== 'shipped_done' && (
-                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300">
-                                    Đã tạo MVĐ • Chờ gói
                                   </span>
                                 )}
                                 <span className="text-[11px] text-gray-400">{order.createdAt}</span>
                               </div>
 
-                              <h3 className="font-bold text-sm text-gray-900 whitespace-pre-line notranslate" translate="no">
+                              <h3 className="font-bold text-sm text-gray-900 whitespace-pre-line break-words notranslate" translate="no">
                                 {order.productName}{' '}
                                 <span className="text-orange-600 text-xs font-extrabold">
                                   {formatOrderQuantityBadge(order.productName, order.quantity)}
                                 </span>
                               </h3>
 
-                              {/* HIỂN THỊ CÁC ĐƠN ĐƯỢC GOM CHUNG */}
+                              {/* HIỂN THỊ CHI TIẾT CÁC ĐƠN GOM CHUNG TRONG CÙNG 1 KHUNG */}
                               {bundledOrders.length > 0 && (
-                                <div className="p-2 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs space-y-1">
-                                  <div className="font-bold text-indigo-900 flex items-center gap-1">
-                                    <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                                    <span>Đã gom chung {bundledOrders.length} đơn phụ vào đơn này:</span>
+                                <div className="p-2.5 rounded-2xl bg-indigo-50/90 border border-indigo-200 text-xs space-y-1.5">
+                                  <div className="font-extrabold text-indigo-900 flex items-center gap-1.5">
+                                    <Layers className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                                    <span>
+                                      Gom chung {bundledOrders.length} đơn phụ (1 MVĐ SPX):
+                                    </span>
                                   </div>
-                                  <div className="space-y-0.5 pl-4">
+                                  <div className="space-y-1">
                                     {bundledOrders.map((bOrd) => (
-                                      <div key={bOrd.id} className="text-indigo-800 notranslate" translate="no">
-                                        <strong>#{bOrd.code}</strong> — {bOrd.productName} ({formatVND(bOrd.salePriceVnd)})
+                                      <div
+                                        key={bOrd.id}
+                                        className="p-2 rounded-xl bg-white border border-indigo-100 flex items-center justify-between gap-2 notranslate"
+                                        translate="no"
+                                      >
+                                        <div className="min-w-0 truncate">
+                                          <strong className="text-indigo-900">#{bOrd.code}</strong> —{' '}
+                                          {bOrd.productName}
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                          <span className="text-orange-600 font-bold">
+                                            {formatVND(bOrd.salePriceVnd)}
+                                          </span>
+                                        </div>
                                       </div>
                                     ))}
                                   </div>
@@ -2898,12 +2878,50 @@ export default function App() {
                                 </div>
                               )}
 
-                              <p className="text-xs text-gray-600 notranslate" translate="no">
-                                <strong>{order.customerName}</strong> • {order.customerPhone || 'Chưa có SĐT'} •{' '}
+                              <p className="text-xs text-gray-600 break-words notranslate" translate="no">
+                                <strong>{order.customerName}</strong> •{' '}
+                                {order.customerPhone || 'Chưa có SĐT'} •{' '}
                                 {order.customerAddress || 'Chưa có địa chỉ'}
                               </p>
 
-                              {order.cnTracking && (
+                              {/* Ô GẮN MVĐ TRỰC TIẾP NGAY TRÊN ĐƠN (NHƯ WEB HV) */}
+                              {currentUser.role === 'admin' && (
+                                <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={currentDraftTrk}
+                                    onChange={(e) =>
+                                      setQuickCnDrafts((prev) => ({
+                                        ...prev,
+                                        [order.id]: e.target.value
+                                      }))
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleQuickAttachCnTracking(order);
+                                      }
+                                    }}
+                                    placeholder="Dán / gắn MVĐ Taobao..."
+                                    className="w-44 sm:w-52 px-2.5 py-1 rounded-lg border border-blue-300 bg-blue-50/40 text-[11px] font-mono font-bold text-blue-900 focus:bg-white focus:ring-2 focus:ring-blue-400 outline-none notranslate"
+                                    translate="no"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickAttachCnTracking(order)}
+                                    className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition"
+                                  >
+                                    Gắn MVĐ
+                                  </button>
+                                  {order.cnTracking && (
+                                    <span className="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md notranslate" translate="no">
+                                      Đã gắn: {order.cnTracking}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              {currentUser.role !== 'admin' && order.cnTracking && (
                                 <p className="text-[11px] font-mono text-blue-700 font-semibold notranslate" translate="no">
                                   MVĐ Taobao: {order.cnTracking}
                                 </p>
@@ -2923,8 +2941,8 @@ export default function App() {
                             </div>
                           </div>
 
-                          <div className="flex flex-col sm:items-end justify-between gap-2 border-t sm:border-t-0 pt-2 sm:pt-0">
-                            <div className="text-left sm:text-right text-xs space-y-0.5">
+                          <div className="flex flex-col lg:items-end justify-between gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 shrink-0">
+                            <div className="text-left lg:text-right text-xs space-y-0.5">
                               <div>
                                 Bán: <strong className="text-gray-900">{formatVND(order.salePriceVnd)}</strong> • Đã TT:{' '}
                                 <strong className="text-emerald-700">{formatVND(order.depositVnd)}</strong>
@@ -2938,7 +2956,6 @@ export default function App() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               {currentUser.role === 'ctv' && order.status === 'arrived_vn' && (
                                 <>
-                                  {/* NÚT GOM ĐƠN */}
                                   <button
                                     onClick={() => {
                                       setBundleModalOrder(order);
@@ -2968,6 +2985,18 @@ export default function App() {
 
                               {currentUser.role === 'admin' && (
                                 <>
+                                  {isCtvReadyToShip &&
+                                    order.status !== 'shipped_done' &&
+                                    order.status !== 'cancelled' && (
+                                      <button
+                                        onClick={() => handleAdminQuickCreateShipping(order)}
+                                        className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold shadow flex items-center gap-1"
+                                        title="Tạo đơn & in tem A6 ngay cho đơn này"
+                                      >
+                                        <Printer className="w-3.5 h-3.5" /> Tạo đơn ngay
+                                      </button>
+                                    )}
+
                                   <button
                                     onClick={() => {
                                       setBundleModalOrder(order);
@@ -2981,7 +3010,9 @@ export default function App() {
 
                                   <select
                                     value={order.status}
-                                    onChange={(e) => updateOrderField(order.id, { status: e.target.value })}
+                                    onChange={(e) =>
+                                      updateOrderField(order.id, { status: e.target.value })
+                                    }
                                     className="px-2 py-1 rounded-lg border border-gray-300 bg-white text-[11px] font-bold"
                                   >
                                     {ORDER_STATUSES.map((st) => (
@@ -3459,7 +3490,7 @@ export default function App() {
                   <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-2xl divide-y divide-gray-100">
                     {availableCnTrackings.length === 0 ? (
                       <div className="p-6 text-center text-xs text-gray-400">
-                        Chưa có MVĐ Taobao nào đang chờ xuất kho. Hãy gán MVĐ Taobao ở Tab 1 trước!
+                        Chưa có MVĐ Taobao nào đang chờ xuất kho. Hãy gắn MVĐ trực tiếp trên từng đơn ở Tab 1 trước!
                       </div>
                     ) : (
                       availableCnTrackings.map((item) => {
@@ -3612,9 +3643,10 @@ export default function App() {
                         setSelectedPrintOrderId(id);
                         const found = appData.orders.find((o) => o.id === id);
                         if (found) {
-                          // Nếu đơn có gom thêm các đơn phụ, tự động cộng dồn COD của các đơn gom
                           const bundledIds = found.bundledOrderIds || [];
-                          const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
+                          const bundledOrders = appData.orders.filter((o) =>
+                            bundledIds.includes(o.id)
+                          );
                           let totalCod = Number(found.codVnd) || 0;
                           bundledOrders.forEach((b) => {
                             totalCod += Number(b.codVnd) || 0;
@@ -3630,7 +3662,9 @@ export default function App() {
                       <option value="">-- Chọn đơn hàng sẵn sàng trả --</option>
                       {readyToShipOrders.map((o) => {
                         const bundledIds = o.bundledOrderIds || [];
-                        const bundledOrders = appData.orders.filter((x) => bundledIds.includes(x.id));
+                        const bundledOrders = appData.orders.filter((x) =>
+                          bundledIds.includes(x.id)
+                        );
                         let totalCod = Number(o.codVnd) || 0;
                         bundledOrders.forEach((b) => {
                           totalCod += Number(b.codVnd) || 0;
@@ -3638,7 +3672,9 @@ export default function App() {
 
                         return (
                           <option key={o.id} value={o.id}>
-                            #{o.code} — {o.customerName} — {o.productName} {bundledIds.length > 0 ? `(Gom ${bundledIds.length} đơn phụ)` : ''} (Tổng COD: {formatVND(totalCod)})
+                            #{o.code} — {o.customerName} — {o.productName}{' '}
+                            {bundledIds.length > 0 ? `(Gom ${bundledIds.length} đơn phụ)` : ''} (Tổng COD:{' '}
+                            {formatVND(totalCod)})
                             {o.spxTracking ? ` [Đã có MVĐ: ${o.spxTracking}]` : ''}
                           </option>
                         );
@@ -3785,7 +3821,7 @@ export default function App() {
 
                     <div className="border-b border-gray-300 pb-2.5 space-y-1">
                       <div className="text-[10px] font-bold text-gray-500 uppercase">
-                        Thông tin sản phẩm gom:
+                        Thông tin sản phẩm gom (Đã gộp đơn):
                       </div>
                       <div className="text-xs font-semibold whitespace-pre-line notranslate" translate="no">
                         {activeLabelPreview.itemsSummary}
@@ -3800,7 +3836,7 @@ export default function App() {
                     <div className="flex items-center justify-between pt-1">
                       <div>
                         <div className="text-[10px] font-bold text-gray-500 uppercase">
-                          Tiền thu hộ (COD):
+                          Tổng tiền thu hộ (COD):
                         </div>
                         <div className="text-xl font-black text-gray-900">
                           {formatVND(activeLabelPreview.codAmount)}
@@ -4335,7 +4371,7 @@ export default function App() {
         )}
       </main>
 
-      {/* MODAL GOM ĐƠN KHI TRẢ HÀNG */}
+      {/* MODAL GOM ĐƠN */}
       {bundleModalOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
@@ -4345,7 +4381,8 @@ export default function App() {
                   Gom Đơn Vào Đơn Chính #{bundleModalOrder.code}
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Khách hàng: <strong>{bundleModalOrder.customerName}</strong> ({bundleModalOrder.customerPhone})
+                  Khách hàng: <strong>{bundleModalOrder.customerName}</strong> (
+                  {bundleModalOrder.customerPhone})
                 </p>
               </div>
               <button
@@ -4357,12 +4394,15 @@ export default function App() {
             </div>
 
             <p className="text-xs text-gray-600">
-              Chọn các đơn khác của cùng khách hàng này đang ở trạng thái <strong>Có sẵn</strong> hoặc <strong>Keep</strong> để gom chung vào 1 kiện gửi đi:
+              Chọn các đơn khác của cùng khách hàng này đang ở trạng thái <strong>Có sẵn</strong> hoặc{' '}
+              <strong>Keep</strong> để gom chung vào 1 kiện gửi đi (dùng chung 1 MVĐ SPX):
             </p>
 
             <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-2xl divide-y divide-gray-100">
               {appData.orders
-                .filter((o) => o.id !== bundleModalOrder.id && ['arrived_vn', 'keep'].includes(o.status))
+                .filter(
+                  (o) => o.id !== bundleModalOrder.id && ['arrived_vn', 'keep'].includes(o.status)
+                )
                 .map((o) => {
                   const isSelected = selectedBundleOrderIds.includes(o.id);
                   return (
@@ -4378,7 +4418,9 @@ export default function App() {
                           checked={isSelected}
                           onChange={() => {
                             setSelectedBundleOrderIds((prev) =>
-                              prev.includes(o.id) ? prev.filter((id) => id !== o.id) : [...prev, o.id]
+                              prev.includes(o.id)
+                                ? prev.filter((id) => id !== o.id)
+                                : [...prev, o.id]
                             );
                           }}
                           className="rounded text-indigo-600 w-4 h-4"
@@ -4388,7 +4430,8 @@ export default function App() {
                             #{o.code} — {o.productName}
                           </div>
                           <div className="text-[11px] text-gray-500">
-                            Khách: {o.customerName} ({o.customerPhone}) • Còn lại: {formatVND(o.codVnd)}
+                            Khách: {o.customerName} ({o.customerPhone}) • Còn lại:{' '}
+                            {formatVND(o.codVnd)}
                           </div>
                         </div>
                       </div>
@@ -4427,7 +4470,10 @@ export default function App() {
         if (closeReadyForm.paymentType === 'full') {
           paidNow = totalCustomerPrice;
         } else if (closeReadyForm.paymentType === 'deposit') {
-          paidNow = Math.min(totalCustomerPrice, Math.max(0, Number(closeReadyForm.depositAmount) || 0));
+          paidNow = Math.min(
+            totalCustomerPrice,
+            Math.max(0, Number(closeReadyForm.depositAmount) || 0)
+          );
         }
         const codRemaining = Math.max(0, totalCustomerPrice - paidNow);
 
@@ -4440,7 +4486,8 @@ export default function App() {
                     Chốt Đơn Hàng Sẵn — #{nextOrderCode}
                   </h3>
                   <p className="text-[11px] text-gray-500 truncate max-w-[280px]">
-                    {closeReadyModal.name} {closeReadyModal.description ? `(${closeReadyModal.description})` : ''}
+                    {closeReadyModal.name}{' '}
+                    {closeReadyModal.description ? `(${closeReadyModal.description})` : ''}
                   </p>
                 </div>
                 <button
@@ -4658,7 +4705,6 @@ export default function App() {
         );
       })()}
 
-      {/* MODAL ADMIN SỬA HÀNG SẴN */}
       {editReadyItemModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
@@ -5317,7 +5363,9 @@ export default function App() {
                     className="px-4 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-xs flex items-center gap-1.5"
                   >
                     <CheckSquare className="w-3.5 h-3.5" />
-                    <span>{viewBatchModal.checkedOut ? 'Kiểm đếm lại đợt kho' : 'Check-out kiểm hàng'}</span>
+                    <span>
+                      {viewBatchModal.checkedOut ? 'Kiểm đếm lại đợt kho' : 'Check-out kiểm hàng'}
+                    </span>
                   </button>
 
                   <button
@@ -5481,7 +5529,9 @@ export default function App() {
               Xóa tài khoản CTV "{deleteCtvTarget.name}"?
             </h3>
             <p className="text-xs text-gray-500">
-              Tài khoản <strong className="text-gray-700">@{deleteCtvTarget.username}</strong> sẽ bị xóa khỏi danh sách CTV và không thể đăng nhập lại. Các đơn hàng cũ vẫn được giữ nguyên lịch sử.
+              Tài khoản <strong className="text-gray-700">@{deleteCtvTarget.username}</strong> sẽ bị
+              xóa khỏi danh sách CTV và không thể đăng nhập lại. Các đơn hàng cũ vẫn được giữ nguyên
+              lịch sử.
             </p>
             <div className="flex justify-center gap-2 pt-2">
               <button
