@@ -540,6 +540,30 @@ const ORDER_STATUSES = [
   { id: 'shipped_done', label: 'Đã trả hàng', color: 'bg-teal-100 text-teal-700 border-teal-300', group: 'done' },
   { id: 'cancelled', label: 'Hủy / Hoàn', color: 'bg-red-100 text-red-700 border-red-300', group: 'done' }
 ];
+const extractWarehouseCodes = (rawText: string): string[] => {
+  const tokens = rawText
+    .split(/[\r\n,;\s]+/)
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
+  const regex = /^(?:[A-Z]{2,5}\d{8,18}|\d{10,20})(?:-\d{1,3})?$/;
+  return Array.from(new Set(tokens.filter((t) => regex.test(t))));
+};
+
+// Không gắn cứng cho hàng sẵn; chỉ cần gửi khi CTV đã báo gửi và khách không còn keep
+const isOrderReadyToShip = (order: any): boolean => {
+  if (!order) return false;
+  if (
+    order.isKeeping ||
+    order.status === 'Đang giao' ||
+    order.status === 'Hoàn thành' ||
+    order.status === 'shipped_done' ||
+    order.status === 'cancelled'
+  ) {
+    return false;
+  }
+  return Boolean(order.ctvReportedShip);
+};
+
 
 export default function App() {
   const [dbReady, setDbReady] = useState(false);
