@@ -4501,6 +4501,7 @@ return (
                     </div>
                   </div>
                 </>
+                );
       {/* MODAL GOM ĐƠN */}
       {bundleModalOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
