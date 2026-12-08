@@ -915,7 +915,24 @@ export default function App() {
     0,
     (Number(newOrder.salePriceVnd) || 0) - (Number(newOrder.depositVnd) || 0)
   );
+const thongBaoOni = async (noiDung: string) => {
+  const BOT_TOKEN = "9237869668:AAEZMPzxRLUxd49ykpgvuPzdsM4QD_YuegY";
+  const CHAT_ID = "8893634050";
 
+  try {
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: CHAT_ID,
+        text: noiDung,
+        parse_mode: "HTML",
+      }),
+    });
+  } catch (err) {
+    console.error("Lỗi gửi thông báo Oni:", err);
+  }
+};
   const toggleDomesticOrderForTaobao = (orderId) => {
     setTaobaoForm((prev) => {
       const exists = prev.selectedDomesticIds.includes(orderId);
