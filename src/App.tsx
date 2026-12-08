@@ -261,7 +261,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
     curY += 68;
     ctx.font = 'bold 24px Arial, sans-serif';
     ctx.fillStyle = '#555555';
-    ctx.fillText('THÔNG TIN SẢN PHẨM GOM:', 54, curY);
+    ctx.fillText('THÔNG TIN SẢN PHẨM:', 54, curY);
 
     curY = drawWrappedText(
       labelData.itemsSummary,
@@ -294,7 +294,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
 
     ctx.font = 'bold 26px Arial, sans-serif';
     ctx.fillStyle = '#444444';
-    ctx.fillText('TỔNG TIỀN THU HỘ (COD):', 54, footerY + 55);
+    ctx.fillText('TIỀN THU HỘ (COD):', 54, footerY + 55);
 
     ctx.font = '900 62px Arial, sans-serif';
     ctx.fillStyle = '#000000';
@@ -320,7 +320,7 @@ const exportSharpA6Png = async (labelData, showToastFn) => {
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       if (showToastFn) {
-        showToastFn(`Đã tải ảnh tem A6 gộp đơn siêu nét (${cleanCode}.png)!`);
+        showToastFn(`Đã tải ảnh tem A6 siêu nét (${cleanCode}.png)!`);
       }
     }, 'image/png');
   } catch (err) {
@@ -584,9 +584,9 @@ export default function App() {
   const [shipModalExtraBill, setShipModalExtraBill] = useState('');
   const [isUploadingExtraBill, setIsUploadingExtraBill] = useState(false);
 
-  // STATE GOM ĐƠN
-  const [bundleModalOrder, setBundleModalOrder] = useState(null);
-  const [selectedBundleOrderIds, setSelectedBundleOrderIds] = useState([]);
+  // STATE TÍNH NĂNG GOM ĐƠN KHI TRẢ HÀNG
+  const [bundleModalOrder, setBundleModalOrder] = useState(null); // Đơn đang được chọn để gom
+  const [selectedBundleOrderIds, setSelectedBundleOrderIds] = useState([]); // Các ID đơn được tích chọn gom chung
 
   const [editOrderModal, setEditOrderModal] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
@@ -915,24 +915,7 @@ export default function App() {
     0,
     (Number(newOrder.salePriceVnd) || 0) - (Number(newOrder.depositVnd) || 0)
   );
-const thongBaoOni = async (noiDung: string) => {
-  const BOT_TOKEN = "9237869668:AAEZMPzxRLUxd49ykpgvuPzdsM4QD_YuegY";
-  const CHAT_ID = "8893634050";
 
-  try {
-    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: CHAT_ID,
-        text: noiDung,
-        parse_mode: "HTML",
-      }),
-    });
-  } catch (err) {
-    console.error("Lỗi gửi thông báo Oni:", err);
-  }
-};
   const toggleDomesticOrderForTaobao = (orderId) => {
     setTaobaoForm((prev) => {
       const exists = prev.selectedDomesticIds.includes(orderId);
@@ -1071,7 +1054,7 @@ const thongBaoOni = async (noiDung: string) => {
       productImages: newOrder.productImages || [],
       depositBillImage: newOrder.depositBillImage || '',
       extraPaymentBillImage: '',
-      bundledOrderIds: []
+      bundledOrderIds: [] // Trường lưu danh sách ID các đơn gộp chung khi trả hàng
     };
 
     const ok = await updateAppData({
@@ -1096,11 +1079,10 @@ const thongBaoOni = async (noiDung: string) => {
       });
       setOrderSubTab('active');
       showToast(`Đã tạo thành công đơn hàng #${created.code}!`);
-    }thongBaoOni(
-        `📦 <b>[WEB CTV]</b> Có đơn mới!\n- Mã đơn: <code>${created.code}</code>\n- CTV: ${created.ctvName || currentUser.name}\n- Khách: ${created.customerName}\n- Sản phẩm: ${created.productName}`
-      );
+    }
   };
 
+  // --- HÀNG SẴN HANDLERS ---
   const handleUploadReadyStockImages = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 4);
     if (files.length === 0) return;
@@ -1376,8 +1358,10 @@ const thongBaoOni = async (noiDung: string) => {
     );
   };
 
+  // --- LOGIC XỬ LÝ GOM ĐƠN KHI TRẢ HÀNG ---
   const handleConfirmBundleOrders = () => {
     if (!bundleModalOrder) return;
+    // Cập nhật đơn chính chứa danh sách các ID đơn gom chung
     updateOrderField(bundleModalOrder.id, {
       bundledOrderIds: selectedBundleOrderIds
     });
@@ -1613,15 +1597,19 @@ const thongBaoOni = async (noiDung: string) => {
     return shippingPayer === 'customer' ? base + fee : Math.max(0, base - fee);
   }, [customCodVnd, shipFeeInput, shippingPayer]);
 
+  // HÀM XÂY DỰNG TEM A6 (TÍCH HỢP GOM ĐƠN)
   const buildLabelPreviewFromOrder = (order, overrideSpx, overrideCod, overrideFee, overridePayer) => {
+    // Lấy danh sách các đơn được gom chung (nếu có)
     const bundledIds = order.bundledOrderIds || [];
     const bundledOrdersList = appData.orders.filter((o) => bundledIds.includes(o.id));
 
+    // Tổng hợp tên sản phẩm
     let combinedItems = `#${order.code} - ${order.productName} ${formatOrderQuantityBadge(order.productName, order.quantity)}`;
     bundledOrdersList.forEach((bOrd) => {
       combinedItems += `\n#${bOrd.code} - ${bOrd.productName} ${formatOrderQuantityBadge(bOrd.productName, bOrd.quantity)}`;
     });
 
+    // Tổng hợp COD (cộng dồn COD của tất cả các đơn được gom)
     let totalCod = Number(order.codVnd) || 0;
     bundledOrdersList.forEach((bOrd) => {
       totalCod += Number(bOrd.codVnd) || 0;
@@ -1684,6 +1672,7 @@ const thongBaoOni = async (noiDung: string) => {
 
   const handleConfirmPackedAndHandover = (order) => {
     const bundledIds = order.bundledOrderIds || [];
+    // Khi hoàn thành đơn chính được gom, đánh dấu tất cả các đơn được gom sang đã trả luôn
     const updatedOrders = appData.orders.map((o) => {
       if (o.id === order.id || bundledIds.includes(o.id)) {
         return {
@@ -1701,20 +1690,6 @@ const thongBaoOni = async (noiDung: string) => {
       orders: updatedOrders
     });
     showToast(`Đã xác nhận gói xong & bàn giao đơn gom #${order.code} (và các đơn gộp chung)!`);
-  };
-
-  const handleAdminQuickCreateShipping = (order) => {
-    setSelectedPrintOrderId(order.id);
-    const bundledIds = order.bundledOrderIds || [];
-    const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
-    let totalCod = Number(order.codVnd) || 0;
-    bundledOrders.forEach((b) => {
-      totalCod += Number(b.codVnd) || 0;
-    });
-
-    setCustomCodVnd(String(totalCod));
-    setVnDomesticTrackingInput(order.spxTracking || '');
-    setActiveTab('shipping');
   };
 
   const handleCreateCtv = (e) => {
@@ -2826,11 +2801,6 @@ const thongBaoOni = async (noiDung: string) => {
                     const bundledIds = order.bundledOrderIds || [];
                     const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
 
-                    const isCtvReadyToShip =
-                      Boolean(order.customerPhone) &&
-                      Boolean(order.customerAddress) &&
-                      (String(order.note || '').includes('CTV báo giao ngay') || order.status === 'arrived_vn');
-
                     return (
                       <div key={order.id} className="p-4 hover:bg-gray-50 transition">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2884,13 +2854,6 @@ const thongBaoOni = async (noiDung: string) => {
                                 >
                                   {statusObj.label}
                                 </span>
-
-                                {isCtvReadyToShip && order.status !== 'shipped_done' && order.status !== 'cancelled' && (
-                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-600 text-white shadow-sm animate-pulse flex items-center gap-1">
-                                    🔴 ĐƠN CẦN GỬI KHÁCH
-                                  </span>
-                                )}
-
                                 {order.postpaidWeight && (
                                   <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
                                     Phí cân trả sau
@@ -2911,22 +2874,17 @@ const thongBaoOni = async (noiDung: string) => {
                                 </span>
                               </h3>
 
-                              {/* HIỂN THỊ CHI TIẾT CÁC ĐƠN GOM CHUNG TRONG CÙNG 1 KHUNG */}
+                              {/* HIỂN THỊ CÁC ĐƠN ĐƯỢC GOM CHUNG */}
                               {bundledOrders.length > 0 && (
-                                <div className="p-2.5 rounded-2xl bg-indigo-50/90 border border-indigo-200 text-xs space-y-1.5">
-                                  <div className="font-extrabold text-indigo-900 flex items-center gap-1.5">
+                                <div className="p-2 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs space-y-1">
+                                  <div className="font-bold text-indigo-900 flex items-center gap-1">
                                     <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                                    <span>Đã gom chung {bundledOrders.length} đơn phụ vào kiện này (Dùng chung 1 MVĐ SPX):</span>
+                                    <span>Đã gom chung {bundledOrders.length} đơn phụ vào đơn này:</span>
                                   </div>
-                                  <div className="space-y-1 pl-2">
+                                  <div className="space-y-0.5 pl-4">
                                     {bundledOrders.map((bOrd) => (
-                                      <div key={bOrd.id} className="p-2 rounded-xl bg-white border border-indigo-100 flex items-center justify-between gap-2 notranslate" translate="no">
-                                        <div>
-                                          <strong className="text-indigo-900">#{bOrd.code}</strong> — {bOrd.productName} ({formatOrderQuantityBadge(bOrd.productName, bOrd.quantity)})
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                          <span className="text-orange-600 font-bold">{formatVND(bOrd.salePriceVnd)}</span>
-                                        </div>
+                                      <div key={bOrd.id} className="text-indigo-800 notranslate" translate="no">
+                                        <strong>#{bOrd.code}</strong> — {bOrd.productName} ({formatVND(bOrd.salePriceVnd)})
                                       </div>
                                     ))}
                                   </div>
@@ -2980,6 +2938,7 @@ const thongBaoOni = async (noiDung: string) => {
                             <div className="flex flex-wrap items-center gap-1.5">
                               {currentUser.role === 'ctv' && order.status === 'arrived_vn' && (
                                 <>
+                                  {/* NÚT GOM ĐƠN */}
                                   <button
                                     onClick={() => {
                                       setBundleModalOrder(order);
@@ -3009,16 +2968,6 @@ const thongBaoOni = async (noiDung: string) => {
 
                               {currentUser.role === 'admin' && (
                                 <>
-                                  {isCtvReadyToShip && order.status !== 'shipped_done' && order.status !== 'cancelled' && (
-                                    <button
-                                      onClick={() => handleAdminQuickCreateShipping(order)}
-                                      className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold shadow flex items-center gap-1 animate-bounce"
-                                      title="Tạo đơn & in tem A6 ngay cho đơn này"
-                                    >
-                                      <Printer className="w-3.5 h-3.5" /> Tạo đơn ngay
-                                    </button>
-                                  )}
-
                                   <button
                                     onClick={() => {
                                       setBundleModalOrder(order);
@@ -3663,6 +3612,7 @@ const thongBaoOni = async (noiDung: string) => {
                         setSelectedPrintOrderId(id);
                         const found = appData.orders.find((o) => o.id === id);
                         if (found) {
+                          // Nếu đơn có gom thêm các đơn phụ, tự động cộng dồn COD của các đơn gom
                           const bundledIds = found.bundledOrderIds || [];
                           const bundledOrders = appData.orders.filter((o) => bundledIds.includes(o.id));
                           let totalCod = Number(found.codVnd) || 0;
@@ -3835,7 +3785,7 @@ const thongBaoOni = async (noiDung: string) => {
 
                     <div className="border-b border-gray-300 pb-2.5 space-y-1">
                       <div className="text-[10px] font-bold text-gray-500 uppercase">
-                        Thông tin sản phẩm gom (Đã gộp đơn):
+                        Thông tin sản phẩm gom:
                       </div>
                       <div className="text-xs font-semibold whitespace-pre-line notranslate" translate="no">
                         {activeLabelPreview.itemsSummary}
@@ -3850,7 +3800,7 @@ const thongBaoOni = async (noiDung: string) => {
                     <div className="flex items-center justify-between pt-1">
                       <div>
                         <div className="text-[10px] font-bold text-gray-500 uppercase">
-                          Tổng tiền thu hộ (COD):
+                          Tiền thu hộ (COD):
                         </div>
                         <div className="text-xl font-black text-gray-900">
                           {formatVND(activeLabelPreview.codAmount)}
@@ -4385,7 +4335,7 @@ const thongBaoOni = async (noiDung: string) => {
         )}
       </main>
 
-      {/* MODAL GOM ĐƠN */}
+      {/* MODAL GOM ĐƠN KHI TRẢ HÀNG */}
       {bundleModalOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
@@ -4407,7 +4357,7 @@ const thongBaoOni = async (noiDung: string) => {
             </div>
 
             <p className="text-xs text-gray-600">
-              Chọn các đơn khác của cùng khách hàng này đang ở trạng thái <strong>Có sẵn</strong> hoặc <strong>Keep</strong> để gom chung vào 1 kiện gửi đi (dùng chung 1 MVĐ SPX):
+              Chọn các đơn khác của cùng khách hàng này đang ở trạng thái <strong>Có sẵn</strong> hoặc <strong>Keep</strong> để gom chung vào 1 kiện gửi đi:
             </p>
 
             <div className="max-h-60 overflow-y-auto border border-gray-200 rounded-2xl divide-y divide-gray-100">
@@ -4708,6 +4658,7 @@ const thongBaoOni = async (noiDung: string) => {
         );
       })()}
 
+      {/* MODAL ADMIN SỬA HÀNG SẴN */}
       {editReadyItemModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
