@@ -570,6 +570,10 @@ export default function App() {
   const [syncStatus, setSyncStatus] = useState('connecting');
   const [appData, setAppData] = useState(INITIAL_DATA);
   const [toastMsg, setToastMsg] = useState('');
+const [showPasteMvdModal, setShowPasteMvdModal] = useState(false);
+const [rawWarehouseMsg, setRawWarehouseMsg] = useState('');
+const TELEGRAM_BOT_TOKEN = ''; // Điền token bot Telegram
+const TELEGRAM_CHAT_ID = '';  // Điền chat_id nhận thông báo
 
   const showToast = (msg) => {
     setToastMsg(msg);
