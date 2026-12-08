@@ -3108,8 +3108,6 @@ return (
                       </div>
       </div>
     </div>
-  </>
-)}
             
         {/* TAB HÀNG SẴN */}
         {activeTab === 'ready_stock' && (
