@@ -1096,7 +1096,9 @@ const thongBaoOni = async (noiDung: string) => {
       });
       setOrderSubTab('active');
       showToast(`Đã tạo thành công đơn hàng #${created.code}!`);
-    }
+    }thongBaoOni(
+        `📦 <b>[WEB CTV]</b> Có đơn mới!\n- Mã đơn: <code>${created.code}</code>\n- CTV: ${created.ctvName || currentUser.name}\n- Khách: ${created.customerName}\n- Sản phẩm: ${created.productName}`
+      );
   };
 
   const handleUploadReadyStockImages = async (e) => {
