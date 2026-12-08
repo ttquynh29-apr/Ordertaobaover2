@@ -574,6 +574,45 @@ const [showPasteMvdModal, setShowPasteMvdModal] = useState(false);
 const [rawWarehouseMsg, setRawWarehouseMsg] = useState('');
 const TELEGRAM_BOT_TOKEN = ''; // Điền token bot Telegram
 const TELEGRAM_CHAT_ID = '';  // Điền chat_id nhận thông báo
+const notifyTelegramCtvShipped = async (order: any) => {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+  const text = [
+    `📦 CTV ${order.ctvName || ''} đã báo gửi đơn ${order.code || order.id}`,
+    order.customerName ? `• Khách: ${order.customerName}` : '',
+    order.spxTracking ? `• MVĐ SPX: ${order.spxTracking}` : '',
+    order.taobaoTracking ? `• MVĐ Taobao: ${order.taobaoTracking}` : '',
+    `• Trạng thái: CẦN GỬI HÀNG`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  try {
+    await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text }),
+    });
+  } catch (err) {
+    console.error('Lỗi gửi Telegram:', err);
+  }
+};
+
+const handleConfirmCtvShipped = async (orderId: string) => {
+  let targetOrder: any = null;
+  setAppData((prev: any) => {
+    const list = Array.isArray(prev?.orders) ? prev.orders : [];
+    const nextOrders = list.map((o: any) => {
+      if (o.id !== orderId && o.code !== orderId) return o;
+      const updated = { ...o, ctvReportedShip: true, isKeeping: false };
+      targetOrder = updated;
+      return updated;
+    });
+    return { ...prev, orders: nextOrders };
+  });
+  if (targetOrder && isOrderReadyToShip(targetOrder)) {
+    await notifyTelegramCtvShipped(targetOrder);
+  }
+};
 
   const showToast = (msg) => {
     setToastMsg(msg);
