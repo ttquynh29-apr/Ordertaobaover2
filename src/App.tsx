@@ -3053,8 +3053,9 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                               )}
 
                               {currentUser.role === 'admin' && (
-                                
-                                  {isCtvReadyToShip &&
+                               
+                                  {isCtvReadyToShip && (
+ 
                                     order.status !== 'shipped_done' &&
                                     order.status !== 'cancelled' && (
                                       <button
