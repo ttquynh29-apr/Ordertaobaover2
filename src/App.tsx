@@ -3017,7 +3017,6 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                                 <strong className="text-emerald-700">{formatVND(order.depositVnd)}</strong>
                               </div>
                               </>
-)}
                                 Còn lại: <strong className="text-orange-600">{formatVND(order.codVnd)}</strong> • HH CTV:{' '}
                                 <strong className="text-purple-700">{formatVND(order.commissionVnd)}</strong>
                               </div>
