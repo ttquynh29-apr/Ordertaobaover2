@@ -3012,11 +3012,11 @@ const handleConfirmCtvShipped = async (orderId: string) => {
 
                           <div className="flex flex-col lg:items-end justify-between gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 shrink-0">
                             <div className="text-left lg:text-right text-xs space-y-0.5">
-                              <div>
-                                Bán: <strong className="text-gray-900">{formatVND(order.salePriceVnd)}</strong> • Đã TT:{' '}
-                                <strong className="text-emerald-700">{formatVND(order.depositVnd)}</strong>
-                              </div>
-                              </>
+                             <div>
+  Bán: <strong className="text-gray-900">{formatVND(order.salePriceVnd)}</strong> • Đã TT:{' '}
+  <strong className="text-emerald-700">{formatVND(order.depositVnd)}</strong>
+</div>
+</div>
                                 Còn lại: <strong className="text-orange-600">{formatVND(order.codVnd)}</strong> • HH CTV:{' '}
                                 <strong className="text-purple-700">{formatVND(order.commissionVnd)}</strong>
                               </div>
