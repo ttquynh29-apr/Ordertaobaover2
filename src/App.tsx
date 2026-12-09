@@ -3049,65 +3049,96 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                                   >
                                     Báo Giao Hàng
                                   </button>
-                                </>
-                              )}
+                            </div>
+                          </div>
 
-                              {currentUser.role === 'admin' && (
-                               
-{isCtvReadyToShip &&
-  order.status !== 'shipped_done' &&
-  order.status !== 'cancelled' && (
-    <button
-      onClick={() => handleAdminQuickCreateShipping(order)}
-      className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold shadow flex items-center gap-1"
-      title="Tạo đơn & in tem A6 ngay cho đơn này"
-    >
-      <Printer className="w-3.5 h-3.5" /> Tạo đơn ngay
-    </button>
-  )}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {currentUser.role === 'ctv' && order.status === 'arrived_vn' && (
+                              <>
+                                <button
+                                  onClick={() => {
+                                    setBundleModalOrder(order);
+                                    setSelectedBundleOrderIds(order.bundledOrderIds || []);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold hover:bg-indigo-100 flex items-center gap-1"
+                                >
+                                  <Layers className="w-3 h-3" /> Gom đơn
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    updateOrderField(order.id, { status: 'keep' });
+                                    showToast(`Đã chuyển đơn #${order.code} sang Keep!`);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 text-[11px] font-bold hover:bg-purple-100"
+                                >
+                                  Báo Keep
+                                </button>
+                                <button
+                                  onClick={() => openShippingModal(order)}
+                                  className="px-2.5 py-1 rounded-lg bg-orange-600 text-white text-[11px] font-bold hover:bg-orange-700"
+                                >
+                                  Báo Giao Hàng
+                                </button>
+                              </>
+                            )}
 
-                                  <button
-                                    onClick={() => {
-                                      setBundleModalOrder(order);
-                                      setSelectedBundleOrderIds(order.bundledOrderIds || []);
-                                    }}
-                                    className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold hover:bg-indigo-100 flex items-center gap-1"
-                                    title="Gom nhiều đơn của khách vào đơn này"
-                                  >
-                                    <Layers className="w-3 h-3" /> Gom đơn
-                                  </button>
+                            {currentUser.role === 'admin' && (
+                              <>
+                                {isCtvReadyToShip &&
+                                  order.status !== 'shipped_done' &&
+                                  order.status !== 'cancelled' && (
+                                    <button
+                                      onClick={() => handleAdminQuickCreateShipping(order)}
+                                      className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold shadow flex items-center gap-1"
+                                      title="Tạo đơn & in tem A6 ngay cho đơn này"
+                                    >
+                                      <Printer className="w-3.5 h-3.5" /> Tạo đơn ngay
+                                    </button>
+                                  )}
 
-                                  <select
-                                    value={order.status}
-                                    onChange={(e) =>
-                                      updateOrderField(order.id, { status: e.target.value })
-                                    }
-                                    className="px-2 py-1 rounded-lg border border-gray-300 bg-white text-[11px] font-bold"
-                                  >
-                                    {ORDER_STATUSES.map((st) => (
-                                      <option key={st.id} value={st.id}>
-                                        {st.label}
-                                      </option>
-                                    ))}
-                                  </select>
+                                <button
+                                  onClick={() => {
+                                    setBundleModalOrder(order);
+                                    setSelectedBundleOrderIds(order.bundledOrderIds || []);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold hover:bg-indigo-100 flex items-center gap-1"
+                                  title="Gom nhiều đơn của khách vào đơn này"
+                                >
+                                  <Layers className="w-3 h-3" /> Gom đơn
+                                </button>
 
-                                  <button
-                                    onClick={() => setEditOrderModal({ ...order })}
-                                    className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100"
-                                    title="Chỉnh sửa toàn bộ thông tin đơn"
-                                  >
-                                    <Edit3 className="w-3.5 h-3.5" />
-                                  </button>
+                                <select
+                                  value={order.status}
+                                  onChange={(e) =>
+                                    updateOrderField(order.id, { status: e.target.value })
+                                  }
+                                  className="px-2 py-1 rounded-lg border border-gray-300 bg-white text-[11px] font-bold"
+                                >
+                                  {ORDER_STATUSES.map((st) => (
+                                    <option key={st.id} value={st.id}>
+                                      {st.label}
+                                    </option>
+                                  ))}
+                                </select>
 
-                                  <button
-                                    onClick={() => setDeleteConfirmId(order.id)}
-                                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"
-                                    title="Xóa đơn hàng"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                                           </div>
-                      </>
+                                <button
+                                  onClick={() => setEditOrderModal({ ...order })}
+                                  className="p-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100"
+                                  title="Chỉnh sửa toàn bộ thông tin đơn"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+
+                                <button
+                                  onClick={() => setDeleteConfirmId(order.id)}
+                                  className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"
+                                  title="Xóa đơn hàng"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
