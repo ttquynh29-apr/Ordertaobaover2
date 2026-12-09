@@ -3054,18 +3054,17 @@ const handleConfirmCtvShipped = async (orderId: string) => {
 
                               {currentUser.role === 'admin' && (
                                
-                                  {isCtvReadyToShip && (
- 
-                                    order.status !== 'shipped_done' &&
-                                    order.status !== 'cancelled' && (
-                                      <button
-                                        onClick={() => handleAdminQuickCreateShipping(order)}
-                                        className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold shadow flex items-center gap-1"
-                                        title="Tạo đơn & in tem A6 ngay cho đơn này"
-                                      >
-                                        <Printer className="w-3.5 h-3.5" /> Tạo đơn ngay
-                                      </button>
-                                    )}
+{isCtvReadyToShip &&
+  order.status !== 'shipped_done' &&
+  order.status !== 'cancelled' && (
+    <button
+      onClick={() => handleAdminQuickCreateShipping(order)}
+      className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold shadow flex items-center gap-1"
+      title="Tạo đơn & in tem A6 ngay cho đơn này"
+    >
+      <Printer className="w-3.5 h-3.5" /> Tạo đơn ngay
+    </button>
+  )}
 
                                   <button
                                     onClick={() => {
