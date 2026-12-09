@@ -3053,7 +3053,7 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                               )}
 
                               {currentUser.role === 'admin' && (
-                                <>
+                                
                                   {isCtvReadyToShip &&
                                     order.status !== 'shipped_done' &&
                                     order.status !== 'cancelled' && (
@@ -3107,7 +3107,7 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
                                                            </div>
-                          </div>
+                      </>
                         </div>
                       </div>
                     );
