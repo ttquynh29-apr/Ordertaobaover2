@@ -3117,7 +3117,7 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                   })
                 )}
                       </div>
-      </div>
+            </>
     </div>
             
         {/* TAB HÀNG SẴN */}
