@@ -2773,24 +2773,34 @@ const handleConfirmCtvShipped = async (orderId: string) => {
                         placeholder="Tìm mã đơn, khách, SP, MVĐ..."
                         className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-300 text-xs"
 />
-const isSelected = activeStatusFilter === pill.id;
-return (
-  <button
-    key={pill.id}
-    type="button"
-    onClick={() => setActiveStatusFilter(pill.id)}
-    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap transition ${
-      isSelected
-        ? pill.activeStyle
-        : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-    }`}
-  >
-    {pill.label}
-  </button>
-);
-       
-      </div>
-    </div>
+
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { id: 'all', label: `Tất cả (${activeStatusCounts.all})`, activeStyle: 'bg-gray-900 text-white border-gray-900' },
+                      { id: 'pending', label: `Chờ đặt (${activeStatusCounts.pending})`, activeStyle: 'bg-gray-700 text-white border-gray-700' },
+                      { id: 'ordered_cn', label: `Đã đặt (${activeStatusCounts.ordered_cn})`, activeStyle: 'bg-blue-600 text-white border-blue-600' },
+                      { id: 'shipping_cn', label: `Xuất kho (${activeStatusCounts.shipping_cn})`, activeStyle: 'bg-orange-600 text-white border-orange-600' },
+                      { id: 'arrived_vn', label: `Có sẵn (${activeStatusCounts.arrived_vn})`, activeStyle: 'bg-emerald-600 text-white border-emerald-600' }
+                    ].map((pill) => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setActiveStatusFilter(pill.id)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap transition ${
+                          activeStatusFilter === pill.id
+                            ? pill.activeStyle
+                            : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
 
               <div className="divide-y divide-gray-100">
                 {visibleOrders.length === 0 ? (
